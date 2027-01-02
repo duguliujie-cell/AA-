@@ -10,6 +10,7 @@
 """
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -23,11 +24,114 @@ def load_state(path: Path) -> dict:
         sys.exit(f"找不到状态文件: {path}")
     except json.JSONDecodeError as e:
         sys.exit(f"状态文件不是合法 JSON: {e}")
-    # 基本校验：编号唯一、伏笔回收章不早于埋设章
+    # 基本校验：顶层结构、编号唯一、伏笔回收章不早于埋设章
+    required = ("project", "characters", "foreshadowing", "timeline")
+    missing = [key for key in required if key not in state]
+    if missing:
+        sys.exit(f"状态文件缺少顶层字段: {', '.join(missing)}")
+    if not isinstance(state.get("project"), dict):
+        sys.exit("project 必须是对象")
+    project = state["project"]
+    for field in ("title", "current_chapter", "current_volume", "story_time"):
+        if field not in project:
+            sys.exit(f"project 缺少字段: {field}")
+    if not isinstance(project["title"], str) or not project["title"].strip():
+        sys.exit("project.title 必须是非空字符串")
+    if not isinstance(project["current_chapter"], int) or isinstance(project["current_chapter"], bool) or project["current_chapter"] < 0:
+        sys.exit("project.current_chapter 必须是大于等于 0 的整数")
+    for field in ("current_volume", "story_time"):
+        if not isinstance(project[field], str) or not project[field].strip():
+            sys.exit(f"project.{field} 必须是非空字符串")
+    if not isinstance(state.get("timeline"), dict):
+        sys.exit("timeline 必须是对象")
     for key in ("characters", "foreshadowing"):
-        ids = [x.get("id") for x in state.get(key, [])]
+        if not isinstance(state.get(key), list):
+            sys.exit(f"{key} 必须是数组")
+    for key, required_fields in (
+        ("characters", ("id", "name")),
+        ("foreshadowing", ("id", "content", "planted_chapter", "status")),
+    ):
+        ids = []
+        for item in state.get(key, []):
+            if not isinstance(item, dict):
+                sys.exit(f"{key} 的条目必须是对象")
+            missing_fields = [field for field in required_fields if field not in item]
+            if missing_fields:
+                sys.exit(f"{key} 条目缺少字段: {', '.join(missing_fields)}")
+            prefix = "C" if key == "characters" else "F"
+            if not isinstance(item["id"], str) or not re.fullmatch(rf"^{prefix}[0-9]{{3,}}$", item["id"]):
+                sys.exit(f"{key} 的编号格式无效: {item['id']}")
+            if key == "characters":
+                if not isinstance(item["name"], str) or not item["name"].strip():
+                    sys.exit("characters.name 必须是非空字符串")
+            else:
+                if not isinstance(item["content"], str) or not item["content"].strip():
+                    sys.exit("foreshadowing.content 必须是非空字符串")
+                if item["status"] not in ("active", "resolved", "dropped"):
+                    sys.exit(f"伏笔 {item['id']} 的状态无效: {item['status']}")
+                if "priority" in item and item["priority"] not in ("低", "中", "高"):
+                    sys.exit(f"伏笔 {item['id']} 的优先级无效: {item['priority']}")
+                planted = item["planted_chapter"]
+                if planted is not None and (not isinstance(planted, int) or isinstance(planted, bool) or planted < 1):
+                    sys.exit(f"伏笔 {item['id']} 的埋设章必须是正整数或 null")
+                reveal = item.get("reveal_chapter")
+                if reveal is not None:
+                    if not isinstance(reveal, int) or isinstance(reveal, bool) or reveal < 1:
+                        sys.exit(f"伏笔 {item['id']} 的回收章必须是正整数或 null")
+                    if planted is not None and reveal < planted:
+                        sys.exit(f"伏笔 {item['id']} 回收章({reveal})早于埋设章({planted})")
+            ids.append(item.get("id"))
         if len(ids) != len(set(ids)):
             sys.exit(f"{key} 中存在重复编号: {ids}")
+    timeline = state["timeline"]
+    for key in ("author_truth", "reader_known"):
+        if not isinstance(timeline.get(key), list):
+            sys.exit(f"timeline.{key} 必须是数组")
+    for key, required_fields in (
+        ("author_truth", ("id", "content")),
+        ("reader_known", ("id", "content", "known_since_chapter")),
+    ):
+        ids = []
+        for item in timeline.get(key, []):
+            if not isinstance(item, dict):
+                sys.exit(f"timeline.{key} 的条目必须是对象")
+            missing_fields = [field for field in required_fields if field not in item]
+            if missing_fields:
+                sys.exit(f"timeline.{key} 条目缺少字段: {', '.join(missing_fields)}")
+            prefix = "T" if key == "author_truth" else "K"
+            if not isinstance(item["id"], str) or not re.fullmatch(rf"^{prefix}[0-9]{{3,}}$", item["id"]):
+                sys.exit(f"timeline.{key} 的编号格式无效: {item['id']}")
+            if not isinstance(item["content"], str) or not item["content"].strip():
+                sys.exit(f"timeline.{key}.content 必须是非空字符串")
+            if key == "reader_known":
+                known = item["known_since_chapter"]
+                if not isinstance(known, int) or isinstance(known, bool) or known < 1:
+                    sys.exit(f"timeline.reader_known {item['id']} 的章节必须是正整数")
+            else:
+                reveal = item.get("reveal_chapter")
+                if reveal is not None:
+                    if not isinstance(reveal, int) or isinstance(reveal, bool) or reveal < 1:
+                        sys.exit(f"timeline.author_truth {item['id']} 的揭示章必须是正整数或 null")
+            ids.append(item.get("id"))
+        if len(ids) != len(set(ids)):
+            sys.exit(f"timeline.{key} 中存在重复编号: {ids}")
+    if "chapter_log" in state:
+        if not isinstance(state["chapter_log"], list):
+            sys.exit("chapter_log 必须是数组")
+        chapter_ids = []
+        for item in state["chapter_log"]:
+            if not isinstance(item, dict):
+                sys.exit("chapter_log 的条目必须是对象")
+            for field in ("chapter", "status"):
+                if field not in item:
+                    sys.exit(f"chapter_log 条目缺少字段: {field}")
+            if not isinstance(item["chapter"], int) or isinstance(item["chapter"], bool) or item["chapter"] < 1:
+                sys.exit("chapter_log.chapter 必须是正整数")
+            if item["status"] not in ("draft", "reviewed", "published"):
+                sys.exit(f"chapter_log 第{item['chapter']}章的状态无效: {item['status']}")
+            chapter_ids.append(item["chapter"])
+        if len(chapter_ids) != len(set(chapter_ids)):
+            sys.exit("chapter_log 中存在重复章节")
     for f in state.get("foreshadowing", []):
         planted, reveal = f.get("planted_chapter"), f.get("reveal_chapter")
         if planted is not None and reveal is not None and reveal < planted:
