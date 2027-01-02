@@ -43,8 +43,8 @@ def validate_state(state: dict) -> list[str]:
     if errors:
         return errors
 
+    meta = state.get("_meta")
     if "_meta" in state:
-        meta = state["_meta"]
         if not isinstance(meta, dict):
             errors.append("_meta 必须是对象")
         else:
@@ -55,7 +55,7 @@ def validate_state(state: dict) -> list[str]:
                 not isinstance(revision, int) or isinstance(revision, bool) or revision < 0
             ):
                 errors.append("_meta.revision 必须是大于等于 0 的整数")
-    if state.get("_meta", {}).get("schema_version") == CURRENT_VERSION:
+    if isinstance(meta, dict) and meta.get("schema_version") == CURRENT_VERSION:
         for field in ("world", "evidence", "ledger"):
             if field not in state:
                 errors.append(f"v3 缺少顶层字段: {field}")
@@ -123,6 +123,9 @@ def validate_state(state: dict) -> list[str]:
             for field in ("id", "name"):
                 if field not in character:
                     errors.append(f"characters 条目缺少字段: {field}")
+            if "name" in character:
+                if not isinstance(character["name"], str) or not character["name"].strip():
+                    errors.append("characters.name 必须是非空字符串")
             if "id" in character:
                 if not isinstance(character["id"], str) or not re.fullmatch(r"C[0-9]{3,}", character["id"]):
                     errors.append(f"角色编号格式无效: {character['id']}")
@@ -149,6 +152,9 @@ def validate_state(state: dict) -> list[str]:
                 errors.append(f"伏笔状态无效: {f.get('status')}")
             if f.get("priority") not in (None, "低", "中", "高"):
                 errors.append(f"伏笔优先级无效: {f.get('priority')}")
+            if "content" in f:
+                if not isinstance(f["content"], str) or not f["content"].strip():
+                    errors.append("foreshadowing.content 必须是非空字符串")
             planted = f.get("planted_chapter")
             if planted is not None and (
                 not isinstance(planted, int) or isinstance(planted, bool) or planted < 1
@@ -188,6 +194,9 @@ def validate_state(state: dict) -> list[str]:
                     for field in required:
                         if field not in item:
                             errors.append(f"timeline.{key} 条目缺少字段: {field}")
+                    if "content" in item:
+                        if not isinstance(item["content"], str) or not item["content"].strip():
+                            errors.append(f"timeline.{key}.content 必须是非空字符串")
                     if "id" in item:
                         if not isinstance(item["id"], str) or not re.fullmatch(rf"{prefix}[0-9]{{3,}}", item["id"]):
                             errors.append(f"timeline.{key} 编号格式无效: {item['id']}")
@@ -197,6 +206,12 @@ def validate_state(state: dict) -> list[str]:
                         known = item["known_since_chapter"]
                         if not isinstance(known, int) or isinstance(known, bool) or known < 1:
                             errors.append("timeline.reader_known.known_since_chapter 必须是正整数")
+                    if key == "author_truth" and "reveal_chapter" in item:
+                        reveal = item["reveal_chapter"]
+                        if reveal is not None and (
+                            not isinstance(reveal, int) or isinstance(reveal, bool) or reveal < 1
+                        ):
+                            errors.append("timeline.author_truth.reveal_chapter 必须是正整数或 null")
                 if len(timeline_ids) != len(set(timeline_ids)):
                     errors.append(f"timeline.{key} 中存在重复编号")
 
@@ -359,8 +374,12 @@ def command_migrate(args):
     except FileNotFoundError:
         print(f"阻断：找不到状态文件: {args.state}")
         return 1
+    try:
+        migrated = migrate_to_v3(state)
+    except (TypeError, ValueError, json.JSONDecodeError) as e:
+        print(f"阻断：{e}")
+        return 1
     snapshot_entry = snapshot(args.state, "pre-v3-migration")
-    migrated = migrate_to_v3(state)
     atomic_write_json(args.state, migrated)
     print(f"已迁移到 v{CURRENT_VERSION}（快照 {snapshot_entry['id']}）")
     return command_generate(args)

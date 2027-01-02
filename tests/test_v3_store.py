@@ -42,6 +42,12 @@ class V3StoreTest(unittest.TestCase):
         self.assertIn("evidence", migrated)
         self.assertIn("ledger", migrated)
 
+    def test_migrate_rejects_future_schema_version(self):
+        state = base_state()
+        state["_meta"] = {"schema_version": "4.0", "revision": 1}
+        with self.assertRaisesRegex(ValueError, "不受支持"):
+            migrate_to_v3(state)
+
     def test_snapshot_and_rollback_round_trip(self):
         with tempfile.TemporaryDirectory() as tmp:
             state_path = Path(tmp) / "_tracking-state.json"
