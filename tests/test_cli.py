@@ -189,6 +189,50 @@ class UnifiedCliTest(unittest.TestCase):
             self.assertEqual(validate.returncode, 1)
             self.assertIn("evidence", validate.stdout)
 
+    def test_non_object_meta_is_rejected_without_crash(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            state = Path(tmp) / "state.json"
+            data = json.loads((ROOT / "追踪" / "_tracking-state.json").read_text(encoding="utf-8"))
+            data["_meta"] = []
+            state.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+            validate = run("validate", "--state", state)
+            self.assertEqual(validate.returncode, 1)
+            self.assertIn("_meta 必须是对象", validate.stdout)
+
+    def test_finalize_does_not_modify_invalid_character_state(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            init = run("init", "--target", tmp, "--title", "测试书")
+            self.assertEqual(init.returncode, 0)
+            state = Path(tmp) / "追踪" / "_tracking-state.json"
+            data = json.loads(state.read_text(encoding="utf-8"))
+            data["characters"] = [{"id": "C001", "name": ""}]
+            state.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+            before = state.read_text(encoding="utf-8")
+
+            finalize = run(
+                "finalize",
+                "--chapter",
+                "1",
+                "--state",
+                state,
+                "--out-dir",
+                Path(tmp) / "追踪",
+            )
+            self.assertEqual(finalize.returncode, 1)
+            self.assertIn("characters.name", finalize.stdout)
+            self.assertEqual(state.read_text(encoding="utf-8"), before)
+
+    def test_migrate_rejects_future_schema_before_snapshot(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            state = Path(tmp) / "state.json"
+            data = json.loads((ROOT / "追踪" / "_tracking-state.json").read_text(encoding="utf-8"))
+            data["_meta"]["schema_version"] = "4.0"
+            state.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+            migrate = run("migrate", "--state", state)
+            self.assertEqual(migrate.returncode, 1)
+            self.assertIn("不受支持", migrate.stdout)
+            self.assertFalse((state.parent / ".versions").exists())
+
     def test_migrate_snapshot_and_rollback_v3_flow(self):
         with tempfile.TemporaryDirectory() as tmp:
             init = run("init", "--target", tmp, "--title", "测试书")

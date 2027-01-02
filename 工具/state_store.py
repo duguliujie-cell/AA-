@@ -41,11 +41,17 @@ def atomic_write_json(path: Path, state: dict) -> None:
 def migrate_to_v3(state: dict) -> dict:
     state = json.loads(json.dumps(state, ensure_ascii=False))
     meta = state.setdefault("_meta", {})
-    if meta.get("schema_version") == CURRENT_VERSION:
+    if not isinstance(meta, dict):
+        raise ValueError("_meta 必须是对象")
+
+    version = meta.get("schema_version")
+    if version == CURRENT_VERSION:
         state.setdefault("world", {"locations": [], "items": [], "factions": [], "rules": [], "relationships": []})
         state.setdefault("evidence", [])
         state.setdefault("ledger", [])
         return state
+    if version not in (None, "2.x", "2.0", "2.1"):
+        raise ValueError(f"_meta.schema_version 不受支持: {version}")
 
     meta["schema_version"] = CURRENT_VERSION
     meta["revision"] = int(meta.get("revision", 0)) + 1
