@@ -1,0 +1,148 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/schemas/tracking-state.schema.json",
+  "title": "Novel tracking state",
+  "type": "object",
+  "required": ["_meta", "project", "characters", "foreshadowing", "timeline", "world", "evidence", "ledger"],
+  "properties": {
+    "_说明": {"type": "string"},
+    "_meta": {
+      "type": "object",
+      "required": ["schema_version", "revision"],
+      "properties": {
+        "schema_version": {"type": "string", "const": "3.0"},
+        "revision": {"type": "integer", "minimum": 0},
+        "migrated_at": {"type": "string"},
+        "previous_schema_version": {"type": "string"},
+        "updated_at": {"type": "string"}
+      },
+      "additionalProperties": true
+    },
+    "project": {
+      "type": "object",
+      "required": ["title", "current_chapter", "current_volume", "story_time"],
+      "properties": {
+        "title": {"type": "string", "minLength": 1},
+        "current_chapter": {"type": "integer", "minimum": 0},
+        "current_volume": {"type": "string", "minLength": 1},
+        "story_time": {"type": "string", "minLength": 1}
+      },
+      "additionalProperties": true
+    },
+    "characters": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^C[0-9]{3,}$"},
+          "name": {"type": "string", "minLength": 1},
+          "status": {"type": "string"},
+          "location": {"type": "string"},
+          "goal": {"type": "string"},
+          "known_facts": {"type": "array", "items": {"type": "string"}}
+        },
+        "additionalProperties": true
+      }
+    },
+    "foreshadowing": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "content", "planted_chapter", "status"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^F[0-9]{3,}$"},
+          "content": {"type": "string", "minLength": 1},
+          "planted_chapter": {"type": ["integer", "null"], "minimum": 1},
+          "reveal_chapter": {"type": ["integer", "null"], "minimum": 1},
+          "priority": {"type": "string", "enum": ["低", "中", "高"]},
+          "status": {"type": "string", "enum": ["active", "resolved", "dropped"]}
+        },
+        "additionalProperties": true
+      }
+    },
+    "timeline": {
+      "type": "object",
+      "required": ["author_truth", "reader_known"],
+      "properties": {
+        "author_truth": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "content"],
+            "properties": {
+              "id": {"type": "string", "pattern": "^T[0-9]{3,}$"},
+              "content": {"type": "string", "minLength": 1},
+              "reveal_chapter": {"type": ["integer", "null"], "minimum": 1},
+              "status": {"type": "string"}
+            },
+            "additionalProperties": true
+          }
+        },
+        "reader_known": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "content", "known_since_chapter"],
+            "properties": {
+              "id": {"type": "string", "pattern": "^K[0-9]{3,}$"},
+              "content": {"type": "string", "minLength": 1},
+              "known_since_chapter": {"type": "integer", "minimum": 1}
+            },
+            "additionalProperties": true
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "long_term_constraints": {"type": "array", "items": {"type": "string"}},
+    "next_chapter_promise": {"type": ["string", "null"]},
+    "risks": {"type": "array", "items": {"type": "string"}},
+    "world": {
+      "type": "object",
+      "properties": {
+        "locations": {"type": "array"},
+        "items": {"type": "array"},
+        "factions": {"type": "array"},
+        "rules": {"type": "array"},
+        "relationships": {"type": "array"}
+      },
+      "additionalProperties": true
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["chapter", "target", "quote"],
+        "properties": {
+          "chapter": {"type": "integer", "minimum": 1},
+          "target": {"type": "string", "minLength": 1},
+          "quote": {"type": "string", "minLength": 1}
+        },
+        "additionalProperties": true
+      }
+    },
+    "ledger": {
+      "type": "array",
+      "items": {"type": "object"},
+      "additionalProperties": true
+    },
+    "chapter_log": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["chapter", "status"],
+        "properties": {
+          "chapter": {"type": "integer", "minimum": 1},
+          "status": {"type": "string", "enum": ["draft", "reviewed", "published"]},
+          "word_count": {"type": "integer", "minimum": 0},
+          "path": {"type": "string"},
+          "hook": {"type": "string"},
+          "summary": {"type": "string"}
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "additionalProperties": true
+}

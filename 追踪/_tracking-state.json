@@ -1,1 +1,68 @@
-{"_说明":"唯一数据源。改状态只改本文件，然后运行 python3 工具/generate_tracking.py 重新生成追踪视图。生成的 .md 禁止手改。示例数据开书时替换。","chapter_log":[],"characters":[{"goal":"未定","id":"C001","known_facts":[],"location":"未定","name":"主角（示例）","status":"未登场"}],"foreshadowing":[{"content":"示例伏笔：开篇出现的异常物件，真实来历未揭示","id":"F001","planted_chapter":1,"priority":"高","reveal_chapter":10,"status":"active"}],"long_term_constraints":["示例：金手指的代价必须在正文中兑现，不能只靠旁白播报。","示例：未揭示的作者真相不得当作读者已知引用。"],"next_chapter_promise":"示例：下一章主角必须做出选择，代价当场兑现。","project":{"current_chapter":0,"current_volume":"第一卷","story_time":"开篇当日","title":"示例书名（开书时改）"},"risks":[],"timeline":{"author_truth":[{"content":"示例真相：异常物件与主角身世有关（读者与主角均未知）","id":"T001","reveal_chapter":10,"status":"未揭示"}],"reader_known":[{"content":"示例已知：主角在开篇得到了异常物件","id":"K001","known_since_chapter":1}]}}
+{
+  "_说明": "唯一数据源。改状态只改本文件，然后运行 python3 工具/generate_tracking.py 重新生成追踪视图。生成的 .md 禁止手改。示例数据开书时替换。",
+  "chapter_log": [],
+  "characters": [
+    {
+      "goal": "未定",
+      "id": "C001",
+      "known_facts": [],
+      "location": "未定",
+      "name": "主角（示例）",
+      "status": "未登场"
+    }
+  ],
+  "foreshadowing": [
+    {
+      "content": "示例伏笔：开篇出现的异常物件，真实来历未揭示",
+      "id": "F001",
+      "planted_chapter": 1,
+      "priority": "高",
+      "reveal_chapter": 10,
+      "status": "active"
+    }
+  ],
+  "long_term_constraints": [
+    "示例：金手指的代价必须在正文中兑现，不能只靠旁白播报。",
+    "示例：未揭示的作者真相不得当作读者已知引用。"
+  ],
+  "next_chapter_promise": "示例：下一章主角必须做出选择，代价当场兑现。",
+  "project": {
+    "current_chapter": 0,
+    "current_volume": "第一卷",
+    "story_time": "开篇当日",
+    "title": "示例书名（开书时改）"
+  },
+  "risks": [],
+  "timeline": {
+    "author_truth": [
+      {
+        "content": "示例真相：异常物件与主角身世有关（读者与主角均未知）",
+        "id": "T001",
+        "reveal_chapter": 10,
+        "status": "未揭示"
+      }
+    ],
+    "reader_known": [
+      {
+        "content": "示例已知：主角在开篇得到了异常物件",
+        "id": "K001",
+        "known_since_chapter": 1
+      }
+    ]
+  },
+  "_meta": {
+    "schema_version": "3.0",
+    "revision": 1,
+    "migrated_at": "2027-01-02T14:57:47Z",
+    "previous_schema_version": "2.x"
+  },
+  "world": {
+    "locations": [],
+    "items": [],
+    "factions": [],
+    "rules": [],
+    "relationships": []
+  },
+  "evidence": [],
+  "ledger": []
+}

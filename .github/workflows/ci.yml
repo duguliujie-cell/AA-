@@ -1,0 +1,23 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Run tests
+        run: python3 -m unittest discover -s tests -v
+      - name: Validate examples
+        run: |
+          python3 工具/check_outline.py examples/示例细纲.md --state 追踪/_tracking-state.json
+          python3 工具/check_chapter.py examples/示例章节.md --min 100 --max 3000
+          python3 工具/novel.py validate
+          python3 工具/novel.py status
+          python3 工具/novel.py generate

@@ -1,0 +1,11 @@
+{
+  "snapshots": [
+    {
+      "id": "20270102T145747Z-d96a8d620348",
+      "created_at": "2027-01-02T14:57:47Z",
+      "reason": "pre-v3-migration",
+      "sha256": "af4b19adb811252b97bd88e2345c9eb4d361012764ce022cf2ac8be13c1988e8",
+      "file": "20270102T145747Z-d96a8d620348.json"
+    }
+  ]
+}
